@@ -1,0 +1,26 @@
+import { it,expect,vi } from "vitest";
+import { requestSchema } from "@/features/coach/schema";
+import { emptySections } from "@/features/cases/schema";
+import { generateReview } from "@/features/coach/gemini";
+import { runReview } from "@/features/coach/service";
+import type { SupabaseClient } from "@supabase/supabase-js";
+import type { Database } from "@/lib/supabase/database.types";
+vi.mock("@/lib/auth",()=>({requireOwner:vi.fn(async()=>{throw new Error("owner required");})}));
+vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
+import { reviewCase } from "@/features/coach/actions";
+const payload={title:"Test",kind:"prd" as const,summary:"Summary",sections:emptySections};
+const input={caseId:"11111111-1111-4111-8111-111111111111",confirmed:true,payload};
+const rating={score:3,reason:"Evidence needed"};
+const result={problem_clarity:rating,user_evidence:rating,option_tradeoffs:rating,metrics:rating,risks:rating,strengths:[],gaps:[],questions:["Why?","How?","When?"],next_action:"Interview users"};
+function db(cap=false){const rpc=vi.fn(async(name:string)=>name==="reserve_ai_review"?{data:cap?null:"reservation",error:cap?{message:"daily AI limit reached"}:null}:{data:null,error:null});const q={select:()=>q,eq:()=>q,single:async()=>({data:{id:input.caseId},error:null})};return {rpc,client:{from:()=>q,rpc} as unknown as SupabaseClient<Database>};}
+const config={key:"test-key",model:"test-model"};
+it("requires owner before processing",async()=>{await expect(reviewCase(input)).rejects.toThrow("owner required");});
+it("strips private fields and enforces consent and length",()=>{const parsed=requestSchema.parse({...input,payload:{...payload,notes:"PRIVATE",files:["PRIVATE"],sections:{...emptySections,private:"PRIVATE"}}});expect(JSON.stringify(parsed)).not.toContain("PRIVATE");expect(requestSchema.safeParse({...input,confirmed:false}).success).toBe(false);expect(requestSchema.safeParse({...input,payload:{...payload,sections:{...emptySections,problem:"x".repeat(12000)}}}).success).toBe(false);});
+it("missing configuration does not reserve or call model",async()=>{const {client,rpc}=db();const generate=vi.fn();await expect(runReview(client,input,{},generate)).rejects.toThrow("not configured");expect(rpc).not.toHaveBeenCalled();expect(generate).not.toHaveBeenCalled();});
+it("daily cap blocks model call",async()=>{const {client}=db(true);const generate=vi.fn();await expect(runReview(client,input,config,generate)).rejects.toThrow("Daily limit");expect(generate).not.toHaveBeenCalled();});
+it("reserves before generation and saves validated feedback",async()=>{const {client,rpc}=db();const generate=vi.fn(async()=>{expect(rpc).toHaveBeenCalledWith("reserve_ai_review",{p_case:input.caseId});return result;});expect(await runReview(client,input,config,generate)).toEqual(result);expect(rpc).toHaveBeenLastCalledWith("finish_ai_review",{p_id:"reservation",p_status:"done",p_model:"test-model",p_result:result});});
+it("marks failures without storing raw errors",async()=>{const {client,rpc}=db();await expect(runReview(client,input,config,async()=>{throw new Error("failure");})).rejects.toThrow();expect(rpc).toHaveBeenLastCalledWith("finish_ai_review",{p_id:"reservation",p_status:"failed",p_model:"test-model",p_result:null});});
+it("uses header authentication, timeout and only allowlisted case payload",async()=>{const fetcher=vi.fn(async()=>new Response(JSON.stringify({candidates:[{finishReason:"STOP",content:{parts:[{text:JSON.stringify(result)}]}}]})));expect(await generateReview(payload,"test-key","test-model",fetcher)).toEqual(result);const options=fetcher.mock.calls[0] as unknown as [string,RequestInit];expect(options[0]).not.toContain("test-key");expect(options[1].signal).toBeInstanceOf(AbortSignal);expect(JSON.parse(String(options[1].body)).contents[0].parts[0].text).toBe(JSON.stringify(payload));});
+it("handles 429 safely",async()=>{await expect(generateReview(payload,"k","m",async()=>new Response("secret",{status:429}))).rejects.toThrow("quota");});
+it("handles timeout",async()=>{await expect(generateReview(payload,"k","m",async()=>{throw new DOMException("secret","TimeoutError");})).rejects.toThrow("timed out");});
+it("rejects invalid JSON and invalid scores",async()=>{for(const text of ["not json",JSON.stringify({...result,metrics:{score:6,reason:"bad"}})])await expect(generateReview(payload,"k","m",async()=>new Response(JSON.stringify({candidates:[{finishReason:"STOP",content:{parts:[{text}]}}]})))).rejects.toThrow("unusable");});

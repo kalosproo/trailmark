@@ -6,6 +6,7 @@ import type { Database } from "@/lib/supabase/database.types";
 import { caseSchema,emptySections,sectionKeys,type CaseValues } from "../schema";
 import { saveCase,publishCase,deleteCase } from "../actions";
 import { SaveQueue } from "../autosave";
+import { Coach } from "@/features/coach/components/coach";
 import { Assets } from "./assets";
 type Row=Database["public"]["Tables"]["case_studies"]["Row"];
 type Asset=Database["public"]["Tables"]["case_assets"]["Row"];
@@ -68,5 +69,6 @@ export function Editor({record,notes,assets}:{record:Row;notes:string;assets:Ass
  <section className="editor-panel private-notes"><p className="eyebrow">Only you</p><label htmlFor="private-notes">Private notes</label><p className="muted">A separate, private space. These notes are never published with the case.</p><textarea id="private-notes" {...register("notes")} maxLength={30000} rows={6}/></section>
  </fieldset></form>
  <Assets caseId={record.id} initial={assets} disabled={busy} onBusy={setMediaBusy}/>
- <section className="danger-zone"><h2>Remove this case</h2><p>Deletes the case, its private notes and its attached files permanently.</p><button type="button" className="button danger" disabled={busy||mediaBusy} onClick={()=>void remove()}>Delete case permanently</button></section></main>;
+ <Coach caseId={record.id} getInput={getValues}/><section className="danger-zone"><h2>Remove this case</h2><p>Deletes the case, its private notes and its attached files permanently.</p><button type="button" className="button danger" disabled={busy||mediaBusy} onClick={()=>void remove()}>Delete case permanently</button></section></main>;
 }
+
