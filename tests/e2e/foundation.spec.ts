@@ -12,7 +12,7 @@ test("signed-out and forged-session access is refused",async({page,context})=>{
 });
 test("login rejects cross-origin and malformed submissions",async({request})=>{
  const cross=await request.post("/login/session",{headers:{origin:"https://evil.example"},form:{email:"test@example.com",password:"no"},maxRedirects:0});expect(cross.status()).toBe(403);
- const invalid=await request.post("/login/session",{headers:{origin:"http://localhost:3100"},form:{email:"invalid",password:""},maxRedirects:0});expect(invalid.status()).toBe(303);expect(invalid.headers().location).toContain("error=invalid");
+ const invalid=await request.post("/login/session",{headers:{origin:"http://localhost:3200"},form:{email:"invalid",password:""},maxRedirects:0});expect(invalid.status()).toBe(303);expect(invalid.headers().location).toContain("error=invalid");
 });
 test("case list and editor require owner authentication",async({page})=>{
  for(const path of ["/app/cases","/app/cases/11111111-1111-4111-8111-111111111111"]){

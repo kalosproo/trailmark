@@ -9,7 +9,7 @@ export const metadata:Metadata={title:{default:"Trailmark — Practice into proo
 export default function RootLayout({children}:{children:React.ReactNode}) {
  return <html lang="en"><body className={inter.variable+" "+space.variable+" "+mono.variable}>
  <a className="skip-link" href="#main">Skip to content</a>
- <header className="site-header"><Link className="brand" href="/" aria-label="Trailmark home"><span aria-hidden="true">↗</span> trailmark</Link><nav aria-label="Main navigation"><Link href="/">Overview</Link><Link href="/app">Workspace <span aria-hidden="true">↗</span></Link></nav></header>
+ <header className="site-header"><Link className="brand" href="/" prefetch={false} aria-label="Trailmark home"><span aria-hidden="true">↗</span> trailmark</Link><nav aria-label="Main navigation"><Link href="/" prefetch={false}>Overview</Link><Link href="/work" prefetch={false}>Work</Link><Link href="/app">Workspace <span aria-hidden="true">↗</span></Link></nav></header>
  {children}<footer className="site-footer"><span>Practice. Make decisions. Leave proof.</span><span className="eyebrow">A trail in progress</span></footer>
  </body></html>;
 }
