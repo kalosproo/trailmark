@@ -12,7 +12,9 @@ Checks passed:
 
 Unit tests cover signed-out/non-owner denial, owner access, claims errors, login validation, cross-origin denial, session clearing and sign-out. Browser tests exercise the actual production build with real signed-out Supabase access. Successful owner and non-owner authentication responses are mocked in unit tests.
 
-Not checked: live successful owner login, session refresh after token expiry, and live owner sign-out. These need the owner to enter credentials privately. Manual acceptance: sign in at /login, refresh /app, sign out, revisit /app and confirm redirection. No Phase 2 functionality or production deployment.
+Live manual acceptance passed on 2026-11-27 against the local production build and hosted Supabase project. The owner entered credentials privately and confirmed successful login, persistence after a page refresh, successful sign-out, and refusal to reopen the workspace after sign-out. Screenshots supplied by the owner confirmed the workspace and signed-out confirmation pages.
+
+Not checked: session refresh after token expiry and live authentication with a separate non-owner account. Non-owner refusal is covered by unit tests. No Phase 2 functionality or production deployment.
 
 Initial browser failure was an ambiguous test selector matching the Next.js route announcer; corrected and all browser tests passed. Setup remains unchanged; no database migration was edited or applied during Phase 1.
 
