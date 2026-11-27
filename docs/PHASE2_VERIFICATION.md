@@ -12,7 +12,7 @@ Checks passed:
 Coverage includes owner guards on every case action, validation, private note separation, partial-save reporting, revision conflicts, publish/unpublish confirmation, upload verification and cleanup failures, idempotent registration, per-file visibility, signed URL lifetime, Storage-before-database deletion, and autosave coalescing/retry. Browser checks cover signed-out case list/editor refusal plus existing public/login keyboard and 360px checks.
 
 Limitations and manual acceptance:
-- Authenticated case editor/mobile rendering and live create/edit/upload/publish/unpublish/delete are not yet browser-tested against the hosted project. Storage and database writes in unit tests use controlled test doubles.
+- The owner confirmed access to the live case list, then reported checking all details and authorized the Phase 2 push. Individual authenticated create/edit/upload/publish/unpublish/delete results and mobile rendering were not independently observed by the agent. Storage and database writes in unit tests use controlled test doubles.
 - Sign in privately, open Cases, create a draft, edit each section and private notes, wait for All changes saved, refresh and check persistence.
 - Upload a supported file, download it, toggle its public setting, publish and verify the live-edit warning, then unpublish. Public portfolio rendering belongs to Phase 3.
 - Only with a disposable case/file, confirm deletion and verify it disappears; cancel a deletion first to check confirmation behavior.
