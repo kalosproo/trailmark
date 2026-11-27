@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main" className="page" role="status"><p className="eyebrow">On the trail</p><h1>Opening your workspace…</h1><div className="loading-line"/><span className="sr-only">Loading</span></main>;}
