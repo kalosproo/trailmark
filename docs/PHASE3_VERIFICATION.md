@@ -1,5 +1,7 @@
 # Phase 3 verification
 
+User acceptance: the owner reported "all done" after the manual testing handoff and authorized moving to Phase 4. Individual manual test outcomes were not independently observed. Phase 3 push was authorized.
+
 Implemented /, /work, /work/[slug], recruiter mode (up to three most recently published cases), decision-trail navigation, profile links, metadata, public file download route, and loading/empty/unavailable states. Public queries use a separate sessionless anonymous Supabase client and no-store fetches; the public layout is force-dynamic. No private notes are selected. Files are rechecked on request and signed for 60 seconds. No new dependencies or migrations.
 
 Passed commands:
