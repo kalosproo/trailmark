@@ -1,0 +1,34 @@
+"use client";
+import { useRef,useState,useTransition } from "react";
+import type { Application } from "../queries";
+import { stages,stageLabels } from "../schema";
+import { moveApplication } from "../actions";
+type Stage=(typeof stages)[number];
+export function Pipeline({applications,today}:{applications:Pick<Application,"id"|"company"|"role"|"stage"|"next_action"|"next_action_on">[];today:string}){
+ const [message,setMessage]=useState("");const [pending,startTransition]=useTransition();
+ const busy=useRef(false);const dragged=useRef<string|null>(null);
+ function move(id:string,stage:Stage){
+  if(busy.current)return;
+  const application=applications.find(a=>a.id===id);if(!application||application.stage===stage)return;
+  busy.current=true;setMessage("Saving stage…");
+  startTransition(async()=>{
+   try{const result=await moveApplication({id,stage});setMessage(result.ok?`${application.company} moved to ${stageLabels[stage]}.`:result.message);}
+   catch{setMessage("Could not move this application. Refresh and try again.");}
+   finally{busy.current=false;dragged.current=null;}
+  });
+ }
+ return <section aria-label="Application pipeline"><p className="muted">Drag a card into a stage, or use its stage menu and Move button. Changes save immediately; dates stay as entered.</p><p role="status" className="save-state">{message}</p>
+  {!applications.length&&<p className="notice">No applications yet. Add an opportunity below to begin.</p>}
+  <div className="pipeline" aria-busy={pending}>{stages.map(stage=><section key={stage} className="pipeline-stage" aria-label={`${stageLabels[stage]} stage`} onDragOver={e=>{if(dragged.current&&!pending)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(dragged.current)move(dragged.current,stage);}}>
+   <h2>{stageLabels[stage]} <span>{applications.filter(a=>a.stage===stage).length}</span></h2>
+   {!applications.some(a=>a.stage===stage)&&<p className="muted">No applications</p>}
+   {applications.filter(a=>a.stage===stage).map(a=><article className="job-card" key={a.id} draggable={!pending} onDragStart={e=>{dragged.current=a.id;e.dataTransfer.effectAllowed="move";e.dataTransfer.setData("text/plain",a.id);}} onDragEnd={()=>{dragged.current=null;}}>
+    <h3><a href={`#application-${a.id}`}>{a.company}</a></h3><p>{a.role}</p>
+    {a.next_action&&<p>{a.next_action}</p>}{a.next_action_on&&<p className={a.next_action_on<today&&!['offer','rejected','withdrawn'].includes(a.stage)?"danger":"muted"}>{a.next_action_on<today&&!['offer','rejected','withdrawn'].includes(a.stage)?"Overdue · ":"Next · "}{a.next_action_on}</p>}
+    <form key={`${a.id}-${a.stage}`} onSubmit={e=>{e.preventDefault();const stage=new FormData(e.currentTarget).get("stage");if(stages.includes(stage as Stage))move(a.id,stage as Stage);}}>
+     <label>Move {a.company} to<select name="stage" defaultValue={a.stage} disabled={pending}>{stages.map(s=><option key={s} value={s}>{stageLabels[s]}</option>)}</select></label><button className="button secondary" disabled={pending}>Move</button>
+    </form>
+   </article>)}
+  </section>)}</div>
+ </section>;
+}

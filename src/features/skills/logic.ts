@@ -20,7 +20,7 @@ export function recommend(skills: Skill[], milestones: Milestone[], jobs: Job[],
   const today = kolkataDate(now);
   const job = jobs.filter(j => j.next_action_on && j.next_action_on < today && j.next_action.trim() && !["rejected", "withdrawn", "offer"].includes(j.stage))
     .sort((a,b) => a.next_action_on!.localeCompare(b.next_action_on!) || a.id.localeCompare(b.id))[0];
-  if (job) return { kind: "job", title: `${job.company}: ${job.next_action}`, detail: `Overdue since ${job.next_action_on}`, href: "#due-job-actions" };
+  if (job) return { kind: "job", title: `${job.company}: ${job.next_action}`, detail: `Overdue since ${job.next_action_on}`, href: `/app/jobs#application-${job.id}` };
   const milestone = milestones.filter(m => !m.done_at && m.due_on && m.due_on < today)
     .sort((a,b) => a.due_on!.localeCompare(b.due_on!) || a.id.localeCompare(b.id))[0];
   if (milestone) return { kind: "milestone", title: milestone.title, detail: `Overdue since ${milestone.due_on}`, href: `/app/skills#milestone-${milestone.id}` };
