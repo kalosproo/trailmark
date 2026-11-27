@@ -1,0 +1,1 @@
+export default function Loading(){return <main id="main" className="case-heading" role="status"><div><p className="eyebrow">Gathering your work</p><h1>Loading cases…</h1><div className="loading-line"/></div></main>;}

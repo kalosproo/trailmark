@@ -1,6 +1,6 @@
 # Trailmark
 
-Phase 1: Next.js foundation and owner authentication. Later feature phases are not implemented.
+Phases 1–2: Next.js foundation, owner authentication, case-study editing, private notes, autosave and file management. Public portfolio pages and later phases are not implemented.
 
 ## Local development
 
@@ -24,7 +24,7 @@ npx.cmd playwright install chromium
 npm.cmd run test:e2e
 ```
 
-Browser tests start the production server on port 3000. Stop any existing server on that port first. Unit tests mock Supabase to test owner, non-owner, authentication failures, validation, and sign-out without credentials. Browser tests exercise public pages, signed-out and forged-session refusal, POST protections, keyboard navigation, and the 360px layout.
+Browser tests start the production server on port 3100, separate from the usual preview on port 3000. Unit tests mock Supabase to test owner, non-owner, authentication failures, validation, and sign-out without credentials. Browser tests exercise public pages, signed-out and forged-session refusal, POST protections, keyboard navigation, and the 360px layout.
 
 ## Authentication boundaries
 
