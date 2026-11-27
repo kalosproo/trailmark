@@ -1,0 +1,12 @@
+import { z } from "zod";
+import { kolkataDate } from "./logic";
+const id = z.uuid();
+const date = z.iso.date();
+const optionalDate = z.union([date, z.literal("")]).transform(v => v || null);
+const optionalId = z.union([id, z.literal("")]).transform(v => v || null);
+export const skillSchema = z.object({ id: z.union([id,z.literal("")]).optional(), name: z.string().trim().min(1).max(100), area: z.string().trim().min(1).max(100), level: z.coerce.number().int().min(0).max(5), target_level: z.coerce.number().int().min(0).max(5) });
+export const evidenceSchema = z.object({ skill_id: id, case_id: id, note: z.string().trim().max(1000) });
+export const unlinkSchema = z.object({ skill_id: id, case_id: id, confirmed: z.literal("yes") });
+export const milestoneSchema = z.object({ id: z.union([id,z.literal("")]).optional(), title: z.string().trim().min(1).max(200), skill_id: optionalId, due_on: optionalDate, position: z.coerce.number().int().min(0).max(10000) });
+export const completionSchema = z.object({ id, done: z.enum(["yes", "no"]) });
+export const activitySchema = z.object({ happened_on: date.refine(v => v <= kolkataDate(), "Activity cannot be in the future (Asia/Kolkata)."), kind: z.enum(["learn","build","teardown","apply","interview"]), note: z.string().trim().max(2000), minutes: z.union([z.literal(""), z.coerce.number().int().min(1).max(1440)]).transform(v => v === "" ? null : v) });

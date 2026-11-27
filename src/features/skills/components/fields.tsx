@@ -1,0 +1,7 @@
+import type { Growth } from "../queries";
+export function SkillFields({skill}:{skill?:Growth["skills"][number]}) {
+ return <><input type="hidden" name="id" value={skill?.id??""}/><label>Name<input name="name" required maxLength={100} defaultValue={skill?.name}/></label><label>Area<input name="area" required maxLength={100} defaultValue={skill?.area} placeholder="For example, discovery"/></label><div className="field-grid"><label>Current level<input name="level" type="number" min="0" max="5" required defaultValue={skill?.level??0}/></label><label>Target level<input name="target_level" type="number" min="0" max="5" required defaultValue={skill?.target_level??3}/></label></div></>;
+}
+export function MilestoneFields({milestone,skills}:{milestone?:Growth["milestones"][number];skills:Growth["skills"]}) {
+ return <><input type="hidden" name="id" value={milestone?.id??""}/><label>Milestone title<input name="title" required maxLength={200} defaultValue={milestone?.title}/></label><label>Linked skill<select name="skill_id" defaultValue={milestone?.skill_id??""}><option value="">No linked skill</option>{skills.map(s=><option key={s.id} value={s.id}>{s.name}</option>)}</select></label><div className="field-grid"><label>Due date<input name="due_on" type="date" defaultValue={milestone?.due_on??""}/></label><label>Trail order<input name="position" type="number" min="0" max="10000" required defaultValue={milestone?.position??0}/></label></div></>;
+}

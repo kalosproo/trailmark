@@ -1,2 +1,3 @@
 import { defineConfig } from "@playwright/test";
-export default defineConfig({testDir:"./tests/e2e",use:{baseURL:"http://localhost:3200",browserName:"chromium"},webServer:{command:"npm.cmd run start -- --port 3200",url:"http://localhost:3200",reuseExistingServer:false,timeout:120000},workers:1});
+const port=process.env.PLAYWRIGHT_PORT??"3300";
+export default defineConfig({testDir:"./tests/e2e",outputDir:"test-results/browser",use:{baseURL:`http://localhost:${port}`,browserName:"chromium"},webServer:{command:`npm.cmd run start -- --port ${port}`,url:`http://localhost:${port}`,reuseExistingServer:false,timeout:120000},workers:1});

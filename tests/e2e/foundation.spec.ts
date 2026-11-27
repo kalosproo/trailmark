@@ -10,9 +10,9 @@ test("signed-out and forged-session access is refused",async({page,context})=>{
  await context.addCookies([{name:"sb-ieekagyniohhhmndfcff-auth-token",value:"forged-session",domain:"localhost",path:"/"}]);
  await page.goto("/app");await expect(page).toHaveURL(/\/login$/);await expect(page.getByText("Your workspace is ready.")).toHaveCount(0);
 });
-test("login rejects cross-origin and malformed submissions",async({request})=>{
+test("login rejects cross-origin and malformed submissions",async({request,baseURL})=>{
  const cross=await request.post("/login/session",{headers:{origin:"https://evil.example"},form:{email:"test@example.com",password:"no"},maxRedirects:0});expect(cross.status()).toBe(403);
- const invalid=await request.post("/login/session",{headers:{origin:"http://localhost:3200"},form:{email:"invalid",password:""},maxRedirects:0});expect(invalid.status()).toBe(303);expect(invalid.headers().location).toContain("error=invalid");
+ const invalid=await request.post("/login/session",{headers:{origin:baseURL!},form:{email:"invalid",password:""},maxRedirects:0});expect(invalid.status()).toBe(303);expect(invalid.headers().location).toContain("error=invalid");
 });
 test("case list and editor require owner authentication",async({page})=>{
  for(const path of ["/app/cases","/app/cases/11111111-1111-4111-8111-111111111111"]){

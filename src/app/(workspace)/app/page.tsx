@@ -1,6 +1,16 @@
-import { requireOwner } from "@/lib/auth";
-import { EmptyState } from "@/components/ui/empty-state";
-export default async function Today() {
- await requireOwner();
- return <main id="main"><section className="workspace-intro"><p className="eyebrow">Your starting point</p><h1>A little practice.<br/><em>A clearer path.</em></h1><p className="lede">Your private space for building a body of product work.</p></section><EmptyState title="Your workspace is ready.">Case studies, skills and your next steps will take shape here. For now, your trail has a home.</EmptyState></main>;
+import Link from "next/link";
+import { getGrowth } from "@/features/skills/queries";
+import { kolkataDate,recommend,streak } from "@/features/skills/logic";
+import { logActivity } from "@/features/skills/actions";
+import { GrowthForm } from "@/features/skills/components/growth-form";
+import { TrailMap } from "@/features/skills/components/trail-map";
+export default async function TodayPage() {
+ const data=await getGrowth();
+ const now=new Date(); const today=kolkataDate(now);
+ const next=recommend(data.skills,data.milestones,data.jobs,now);
+ const count=streak(data.activities.map(a=>a.happened_on),now);
+ const nodes=[...data.milestones.map(m=>({id:m.id,title:m.title,href:m.skill_id?`/app/skills#skill-${m.skill_id}`:`/app/skills#milestone-${m.id}`,detail:m.done_at?"Milestone · complete":`Milestone · ${m.due_on??"no due date"}`})),...data.cases.filter(c=>c.status==="published").map(c=>({id:c.id,title:c.title,href:`/work/${c.slug}`,detail:"Published proof"}))];
+ const dueJobs=data.jobs.filter(j=>j.next_action_on&&j.next_action_on<=today&&j.next_action.trim()&&!["offer","rejected","withdrawn"].includes(j.stage));
+ const dueMilestones=data.milestones.filter(m=>!m.done_at&&m.due_on&&m.due_on<=today);
+ return <main id="main"><header className="workspace-intro"><p className="eyebrow">Today · {today} · Asia/Kolkata</p><h1>A little practice.<br/><em>A clearer path.</em></h1></header><section className="today-next" aria-labelledby="next-step"><div><p className="eyebrow">Your next step</p><h2 id="next-step">{next.title}</h2><p>{next.detail}</p><Link className="button" href={next.href}>Take this step ↗</Link></div><div className="streak"><strong>{count}</strong><span>{count===1?"day":"days"} of practice</span><p>Consecutive IST dates, ending today or yesterday.</p></div></section><section className="growth-section" id="due-job-actions"><h2>Due next</h2>{!dueMilestones.length&&!dueJobs.length&&<p className="muted">Nothing due today or overdue.</p>}<ul className="due-list">{dueJobs.map(j=><li key={j.id}>{j.company}: {j.next_action} · {j.next_action_on}</li>)}{dueMilestones.map(m=><li key={m.id}><Link href={`/app/skills#milestone-${m.id}`}>{m.title} ↗</Link> · {m.due_on}</li>)}</ul></section><div className="growth-columns"><section className="growth-section"><h2>Record your practice</h2><p className="muted">Each date counts once. Backfill past practice if you missed a day of logging.</p><GrowthForm action={logActivity} label="Log activity"><label>Date (Asia/Kolkata)<input name="happened_on" type="date" required defaultValue={today} max={today}/></label><label>Kind<select name="kind"><option value="learn">Learn</option><option value="build">Build</option><option value="teardown">Teardown</option><option value="apply">Apply</option><option value="interview">Interview</option></select></label><label>Minutes (optional)<input name="minutes" type="number" min="1" max="1440"/></label><label>What did you practise?<textarea name="note" maxLength={2000} rows={3}/></label></GrowthForm></section><section className="growth-section"><h2>Recent activity</h2><p className="muted">Most recent 20 entries. Your streak includes the full history.</p>{!data.activities.length?<p>No activity logged yet.</p>:<ul className="activity-list">{data.activities.slice(0,20).map(a=><li key={a.id}><span>{a.happened_on} · {a.kind}{a.minutes&&` · ${a.minutes} min`}</span>{a.note&&<p>{a.note}</p>}</li>)}</ul>}</section></div><TrailMap nodes={nodes}/></main>;
 }
