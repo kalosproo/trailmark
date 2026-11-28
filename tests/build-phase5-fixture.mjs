@@ -12,6 +12,7 @@ function add(file){
  let source=fs.readFileSync(file,'utf8');
  if(/\.[tj]sx?$/.test(file)&&!file.includes('node_modules'))source=ts.transpileModule(source,{compilerOptions:{module:ts.ModuleKind.CommonJS,jsx:ts.JsxEmit.ReactJSX,target:ts.ScriptTarget.ES2020}}).outputText;
  source=source.replace(/require\(["']([^"']+)["']\)/g,(_,specifier)=>{
+  if(specifier==='next/navigation')return '({useRouter:()=>({push:()=>{}})})';
   if(specifier==='../actions')return file.includes('jobs')?'window.fixtureJobActions':'window.fixtureInterviewActions';
   if(specifier==='../schema')return file.includes('jobs')?'window.fixtureJobSchema':'window.fixtureInterviewSchema';
   const resolved=createRequire(file).resolve(specifier);return `load(${add(resolved)})`;
@@ -21,6 +22,7 @@ function add(file){
 const react=add(require.resolve('react'));const dom=add(require.resolve('react-dom/client'));
 const pipeline=add(path.resolve('src/features/jobs/components/pipeline.tsx'));
 const practice=add(path.resolve('src/features/interviews/components/practice.tsx'));
+const palette=add(path.resolve('src/features/navigation/command-palette.tsx'));
 fs.mkdirSync('test-results',{recursive:true});
 fs.writeFileSync('test-results/phase5-interactive.js',`(()=>{const modules=[${modules.join(',')}],cache={};function load(id){if(cache[id])return cache[id].exports;const m=cache[id]={exports:{}};modules[id](m,m.exports,load);return m.exports;}
 window.fixtureJobSchema={stages:['saved','applied','assessment','interview','offer','rejected','withdrawn'],stageLabels:{saved:'Saved',applied:'Applied',assessment:'Assessment',interview:'Interview',offer:'Offer',rejected:'Rejected',withdrawn:'Withdrawn'}};
@@ -31,4 +33,4 @@ let questions=[{id:'q1',category:'product_sense',question:'How would you improve
 window.fixtureJobActions={moveApplication:async input=>{window.fixtureCalls.push(input);if(window.fixtureFail)return {ok:false,message:'Save failed. Try again.'};applications=applications.map(a=>a.id===input.id?{...a,stage:input.stage}:a);render();return {ok:true,message:'Saved.'};}};
 window.fixtureInterviewActions={savePractice:async input=>{window.fixtureCalls.push(input);if(window.fixtureFail)return {ok:false,message:'Save failed. Try again.'};questions=questions.map(q=>q.id===input.id?{...q,...input,last_practised_on:'2026-11-27'}:q).sort((a,b)=>a.confidence-b.confidence);render();return {ok:true,message:'Saved.'};}};
 const React=load(${react}),root=load(${dom}).createRoot(document.getElementById('root'));
-function render(){root.render(React.createElement('div',{className:'page'},React.createElement(load(${pipeline}).Pipeline,{applications,today:'2026-11-27'}),React.createElement(load(${practice}).Practice,{questions})));}render();})();`);
+function render(){root.render(React.createElement('div',{className:'page'},React.createElement(load(${palette}).CommandPalette,{cases:[{id:"fixture",title:"Discovery study"}]}),React.createElement(load(${pipeline}).Pipeline,{applications,today:'2026-11-27'}),React.createElement(load(${practice}).Practice,{questions})));}render();})();`);

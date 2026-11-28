@@ -4,7 +4,7 @@ test("jobs and interviews require authentication",async({page})=>{for(const path
 test("interactive fixtures: stage menu, drag and drop, failures, practice and mobile",async({page})=>{
  const styles=readdirSync(".next/static/chunks").filter(f=>f.endsWith(".css")).map(f=>readFileSync(`.next/static/chunks/${f}`,"utf8")).join("\n");
  await page.setContent(`<style>${styles}</style><div id="root"></div>`);await page.addScriptTag({path:"test-results/phase5-interactive.js"});
- await page.getByLabel("Move Example Company to").selectOption("applied");await page.getByRole("button",{name:"Move",exact:true}).click();
+ await page.getByRole("button",{name:/Search & go/}).click();await expect(page.getByRole("dialog")).toBeVisible();await page.getByRole("combobox",{name:"Search your workspace"}).fill("Discovery");await expect(page.getByRole("option",{name:"Discovery study"})).toBeVisible();await page.keyboard.press("Escape");await expect(page.getByRole("dialog")).toHaveCount(0);await page.getByLabel("Move Example Company to").selectOption("applied");await page.getByRole("button",{name:"Move",exact:true}).click();
  const applied=page.getByRole("region",{name:"Applied stage",exact:true});await expect(applied.getByRole("heading",{name:"Example Company"})).toBeVisible();
  await applied.locator(".job-card").dragTo(page.getByRole("region",{name:"Interview stage",exact:true}));
  const interview=page.getByRole("region",{name:"Interview stage",exact:true});await expect(interview.getByRole("heading",{name:"Example Company"})).toBeVisible();
@@ -15,4 +15,3 @@ test("interactive fixtures: stage menu, drag and drop, failures, practice and mo
  await page.getByRole("button",{name:"Next question"}).click();await expect(page.getByRole("heading",{name:"How would you choose a market?"})).toBeVisible();await expect(page.getByLabel("Your practice answer")).toHaveValue("");
  await page.setViewportSize({width:360,height:800});await page.emulateMedia({reducedMotion:"reduce"});expect(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth)).toBe(true);await page.getByLabel("Move Example Company to").focus();await expect(page.getByLabel("Move Example Company to")).toBeFocused();await page.screenshot({path:"test-results/phase5-mobile.png",fullPage:true});
 });
-
