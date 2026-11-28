@@ -17,7 +17,7 @@ export function Pipeline({applications,today}:{applications:Pick<Application,"id
    finally{busy.current=false;dragged.current=null;}
   });
  }
- return <section aria-label="Application pipeline"><p className="muted">Drag a card into a stage, or use its stage menu and Move button. Changes save immediately; dates stay as entered.</p><p role="status" className="save-state">{message}</p>
+ return <section aria-label="Application pipeline"><p className="muted">Drag a card into a stage, or use its stage menu and Move button. Changes save immediately; dates stay as entered.</p><div role="status" aria-live="polite" aria-atomic="true" className={message?"notice pipeline-feedback":undefined}>{message&&<><strong>{message}</strong><button type="button" className="text-button" aria-label="Dismiss stage notification" onClick={()=>setMessage("")}>Dismiss</button></>}</div>
   {!applications.length&&<p className="notice">No applications yet. Add an opportunity below to begin.</p>}
   <div className="pipeline" aria-busy={pending}>{stages.map(stage=><section key={stage} className="pipeline-stage" aria-label={`${stageLabels[stage]} stage`} onDragOver={e=>{if(dragged.current&&!pending)e.preventDefault();}} onDrop={e=>{e.preventDefault();if(dragged.current)move(dragged.current,stage);}}>
    <h2>{stageLabels[stage]} <span>{applications.filter(a=>a.stage===stage).length}</span></h2>
@@ -32,3 +32,4 @@ export function Pipeline({applications,today}:{applications:Pick<Application,"id
   </section>)}</div>
  </section>;
 }
+

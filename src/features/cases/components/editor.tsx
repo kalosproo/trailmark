@@ -16,6 +16,7 @@ export function Editor({record,notes,assets}:{record:Row;notes:string;assets:Ass
  const defaults={title:record.title,slug:record.slug,kind:record.kind as CaseValues["kind"],summary:record.summary,sections:{...emptySections,...sections},notes} as FormValues;
  const {register,getValues}=useForm<FormValues>({defaultValues:defaults});
  const [status,setStatus]=useState(record.status);const [saveState,setSaveState]=useState("All changes saved");const [failed,setFailed]=useState(false);
+ const [manualSaving,setManualSaving]=useState(false);
  const [busy,setBusy]=useState(false);const [mediaBusy,setMediaBusy]=useState(false);
  const revision=useRef(record.updated_at);const dirty=useRef(false);const sequence=useRef(0);const timer=useRef<ReturnType<typeof setTimeout>|null>(null);const router=useRouter();
  const queue=useRef<SaveQueue<{values:FormValues;sequence:number}>|null>(null);
@@ -43,6 +44,11 @@ export function Editor({record,notes,assets}:{record:Row;notes:string;assets:Ass
   return()=>{if(timer.current)clearTimeout(timer.current);window.removeEventListener("beforeunload",unload);document.removeEventListener("click",navigate,true);};
  },[]);
  async function flush(){if(timer.current)clearTimeout(timer.current);return queue.current!.flush();}
+ async function saveNow(){
+  setManualSaving(true);setBusy(true);setSaveState("Saving…");setFailed(false);
+  try{if(await flush()){setSaveState("Saved successfully at "+new Intl.DateTimeFormat(undefined,{hour:"numeric",minute:"2-digit",second:"2-digit"}).format(new Date())+". All changes are saved.");}}
+  catch{setSaveState("Save failed. Please retry.");setFailed(true);}finally{setManualSaving(false);setBusy(false);}
+ }
  async function publish(){
   const published=status!=="published";
   if(!window.confirm(published?"Publish this case? Its title, summary, sections and public files will be readable by visitors. Private notes stay private.":"Unpublish this case? New public requests will no longer see it; existing file links can work for up to 60 seconds."))return;
@@ -57,11 +63,11 @@ export function Editor({record,notes,assets}:{record:Row;notes:string;assets:Ass
   catch{setSaveState("Deletion failed. Please retry.");setFailed(true);}finally{setBusy(false);}
  }
  const valid=caseSchema.safeParse(defaults).success;
- return <main id="main" className="case-editor"><header className="case-heading"><div><p className="eyebrow">The decision trail · {status}</p><h1>Shape the story.</h1></div><div className="case-toolbar"><button type="button" className="button secondary" disabled={busy} onClick={()=>void flush()}>Save now</button><button type="button" className="button" disabled={busy||mediaBusy} onClick={()=>void publish()}>{status==="published"?"Unpublish":"Publish"}</button></div></header>
- <p role={failed?"alert":"status"} className={failed?"notice error":"save-state"}>{saveState}</p>
+ return <main id="main" className="case-editor"><header className="case-heading"><div><p className="eyebrow">The decision trail · {status}</p><h1>Shape the story.</h1></div><div className="case-toolbar"><button type="button" className="button secondary" disabled={busy} onClick={()=>void saveNow()}>{manualSaving?"Saving…":"Save now"}</button><button type="button" className="button" disabled={busy||mediaBusy} onClick={()=>void publish()}>{status==="published"?"Unpublish":"Publish"}</button></div></header>
+ <p role={failed?"alert":"status"} aria-live="polite" aria-atomic="true" className={failed?"notice error":saveState.startsWith("Saved successfully")?"notice":"save-state"}>{saveState}</p>
  {status==="published"&&<p className="notice">This case is published. Edits go live when saved. Unpublish first to rework privately.</p>}
  {!valid&&<p className="notice">Review the fields before saving this existing case.</p>}
- <form className="case-form" onChange={scheduleSave} onSubmit={event=>{event.preventDefault();void flush();}}><fieldset disabled={busy}>
+ <form className="case-form" onChange={scheduleSave} onSubmit={event=>{event.preventDefault();void saveNow();}}><fieldset disabled={busy}>
  <section className="editor-panel"><p className="eyebrow">01 / Frame the work</p><label htmlFor="case-title">Title</label><input id="case-title" {...register("title")} maxLength={180} required/>
  <div className="field-grid"><div><label htmlFor="case-kind">Format</label><select id="case-kind" {...register("kind")}><option value="case_study">Case study</option><option value="teardown">Teardown</option><option value="prd">PRD</option></select></div><div><label htmlFor="case-slug">Public URL slug</label><input id="case-slug" {...register("slug")} required pattern="[a-z0-9]+(-[a-z0-9]+)*" maxLength={120}/></div></div>
  <label htmlFor="case-summary">Summary</label><textarea id="case-summary" {...register("summary")} maxLength={2000} rows={3}/></section>
@@ -71,4 +77,5 @@ export function Editor({record,notes,assets}:{record:Row;notes:string;assets:Ass
  <Assets caseId={record.id} initial={assets} disabled={busy} onBusy={setMediaBusy}/>
  <Coach caseId={record.id} getInput={getValues}/><section className="danger-zone"><h2>Remove this case</h2><p>Deletes the case, its private notes and its attached files permanently.</p><button type="button" className="button danger" disabled={busy||mediaBusy} onClick={()=>void remove()}>Delete case permanently</button></section></main>;
 }
+
 
