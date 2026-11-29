@@ -5,7 +5,7 @@ vi.mock("@/lib/auth",()=>({requireOwner:vi.fn()}));
 vi.mock("next/cache",()=>({revalidatePath:vi.fn()}));
 import { requireOwner } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
-import { saveApplication,moveApplication } from "@/features/jobs/actions";
+import { saveApplication,moveApplication,deleteApplication } from "@/features/jobs/actions";
 import { saveQuestion,savePractice } from "@/features/interviews/actions";
 import { recommend } from "@/features/skills/logic";
 const id="11111111-1111-4111-8111-111111111111";
@@ -14,8 +14,8 @@ const question={application_id:"",category:"product_sense",question:"Why this pr
 const state={ok:false,message:""};
 function form(data:Record<string,string>){const f=new FormData();for(const [k,v] of Object.entries(data))f.set(k,v);return f;}
 function db(error:unknown=null){
- const q={insert:vi.fn(),update:vi.fn(),eq:vi.fn(),select:vi.fn(),single:vi.fn(),then:vi.fn()};
- for(const name of ["insert","update","eq","select","single"] as const)q[name].mockReturnValue(q);
+ const q={delete:vi.fn(),insert:vi.fn(),update:vi.fn(),eq:vi.fn(),select:vi.fn(),single:vi.fn(),then:vi.fn()};
+ for(const name of ["delete","insert","update","eq","select","single"] as const)q[name].mockReturnValue(q);
  q.then.mockImplementation((resolve:(v:{error:unknown})=>void)=>resolve({error}));
  vi.mocked(requireOwner).mockResolvedValue({supabase:{from:vi.fn(()=>q)},userId:id} as unknown as Awaited<ReturnType<typeof requireOwner>>);return q;
 }
@@ -31,7 +31,7 @@ it("validates interview categories, confidence and nonempty practice answers",()
  for(const changes of [{category:"unknown"},{confidence:"0"},{confidence:"6"},{confidence:"1.5"},{question:" "},{application_id:"bad"}])expect(questionSchema.safeParse({...question,...changes}).success).toBe(false);
  expect(practiceSchema.safeParse({id,answer:" ",confidence:3}).success).toBe(false);
 });
-for(const [name,run] of Object.entries({saveApplication:()=>saveApplication(state,form(job)),moveApplication:()=>moveApplication({id,stage:"applied"}),saveQuestion:()=>saveQuestion(state,form(question)),savePractice:()=>savePractice({id,answer:"Answer",confidence:3})}))it(`${name} guards ownership`,async()=>{vi.mocked(requireOwner).mockRejectedValue(new Error("owner required"));await expect(run()).rejects.toThrow("owner required");expect(requireOwner).toHaveBeenCalledOnce();});
+for(const [name,run] of Object.entries({deleteApplication:()=>deleteApplication({id,confirmed:true}),saveApplication:()=>saveApplication(state,form(job)),moveApplication:()=>moveApplication({id,stage:"applied"}),saveQuestion:()=>saveQuestion(state,form(question)),savePractice:()=>savePractice({id,answer:"Answer",confidence:3})}))it(`${name} guards ownership`,async()=>{vi.mocked(requireOwner).mockRejectedValue(new Error("owner required"));await expect(run()).rejects.toThrow("owner required");expect(requireOwner).toHaveBeenCalledOnce();});
 it("creates and edits applications and revalidates Today",async()=>{
  const q=db();expect((await saveApplication(state,form(job))).ok).toBe(true);expect(q.insert).toHaveBeenCalledWith({...job,url:null,applied_on:null,next_action_on:null});
  await saveApplication(state,form({...job,id}));expect(q.eq).toHaveBeenCalledWith("id",id);expect(q.single).toHaveBeenCalled();expect(revalidatePath).toHaveBeenCalledWith("/app");
@@ -56,4 +56,19 @@ it("reports save failures without leaking database details",async()=>{
 });
 it("Today links overdue job recommendations to editable applications",()=>{
  expect(recommend([],[],[{id,company:"Example",next_action:"Follow up",next_action_on:"2026-01-01",stage:"applied"}],new Date("2026-11-27T00:00:00Z")).href).toBe(`/app/jobs#application-${id}`);
+});
+
+it("deletes only the confirmed application and refreshes dependent views",async()=>{
+ const q=db();expect((await deleteApplication({id,confirmed:true})).ok).toBe(true);
+ expect(q.delete).toHaveBeenCalledOnce();expect(q.eq).toHaveBeenCalledWith("id",id);expect(q.single).toHaveBeenCalled();
+ for(const path of ["/app/jobs","/app","/app/interviews"])expect(revalidatePath).toHaveBeenCalledWith(path);
+});
+it("rejects unconfirmed or invalid deletions before writing",async()=>{
+ const q=db();
+ for(const input of [{id},{id,confirmed:false},{id:"bad",confirmed:true}])expect((await deleteApplication(input)).ok).toBe(false);
+ expect(q.delete).not.toHaveBeenCalled();
+});
+it("reports deletion failures without success or internal details",async()=>{
+ db({message:"SECRET_INTERNAL"});const result=await deleteApplication({id,confirmed:true});
+ expect(result.ok).toBe(false);expect(result.message).not.toContain("SECRET_INTERNAL");expect(revalidatePath).not.toHaveBeenCalled();
 });

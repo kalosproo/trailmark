@@ -11,3 +11,5 @@ export const applicationSchema = z.object({
 }).refine(v=>!v.next_action_on||!!v.next_action,"Describe the next action when setting its date.");
 export const stageSchema=z.object({id:z.uuid(),stage:z.enum(stages)});
 
+
+export const deleteApplicationSchema=z.object({id:z.uuid(),confirmed:z.literal(true)});

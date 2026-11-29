@@ -2,7 +2,7 @@
 import { requireOwner } from "@/lib/auth";
 import { revalidatePath } from "next/cache";
 import { z } from "zod";
-import { applicationSchema,stageSchema } from "./schema";
+import { applicationSchema,stageSchema,deleteApplicationSchema } from "./schema";
 export type JobResult={ok:boolean;message:string};
 async function save(operation:()=>PromiseLike<{error:unknown}>):Promise<JobResult>{
  try{
@@ -17,4 +17,16 @@ export async function saveApplication(_:JobResult,form:FormData){
 export async function moveApplication(input:unknown){
  const {supabase}=await requireOwner();
  return save(()=>{const {id,stage}=stageSchema.parse(input);return supabase.from("applications").update({stage}).eq("id",id).select("id").single();});
+}
+
+
+export async function deleteApplication(input:unknown):Promise<JobResult>{
+ const {supabase}=await requireOwner();
+ try{
+  const {id}=deleteApplicationSchema.parse(input);
+  const {error}=await supabase.from("applications").delete().eq("id",id).select("id").single();
+  if(error)return {ok:false,message:"Could not delete this application. Refresh and try again."};
+  revalidatePath("/app/jobs");revalidatePath("/app");revalidatePath("/app/interviews");
+  return {ok:true,message:"Application deleted."};
+ }catch{return {ok:false,message:"Could not delete this application. Confirm the deletion and try again."};}
 }
